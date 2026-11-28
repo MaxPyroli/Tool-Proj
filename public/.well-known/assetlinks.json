@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.panamedev.toolproj",
+      "sha256_cert_fingerprints": [
+        "28:E5:F5:AA:27:46:FF:E6:6C:EE:F8:74:69:87:95:CF:60:B8:9E:FA:10:FD:B1:65:2D:D2:F6:4A:BA:BC:65:32"
+      ]
+    }
+  }
+]
