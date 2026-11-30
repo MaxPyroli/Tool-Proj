@@ -9,7 +9,7 @@
   },
   {
     "title": "Formulaire public (signalements)",
-    "text": "Dans l'aperçu d'un projet (admin) : « Activer le formulaire ». Tu obtiens un lien, un QR code et un code à copier pour l'intégrer dans un site ou une app Android (WebView, iframe ou API). Les utilisateurs envoient bug, idée, suggestion ou question (avec capture d'écran et e-mail facultatifs) sur une page en ticket de caisse ; tout arrive dans « Signalements », où tu gardes un envoi comme tâche ou tu l'ignores."
+    "text": "Dans l'aperçu d'un projet (admin) : « Activer le formulaire ». Tu obtiens un lien, un QR code et un code à copier pour l'intégrer dans un site ou une app Android (WebView, iframe ou API). Les utilisateurs envoient bug, idée, suggestion ou question (avec capture d'écran et e-mail facultatifs) sur une page en ticket de caisse ; tout arrive dans « Signalements », où tu gardes un envoi comme tâche ou tu l'ignores. Les signalements forment une pile de tickets de caisse : on voit le type et la date, et on touche un ticket pour le déplier."
   },
   {
     "title": "Tableau de bord du projet",

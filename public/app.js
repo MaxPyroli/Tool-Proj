@@ -1043,20 +1043,27 @@ function intakeCard(d) {
 
 function ticketsSheet() {
   const d = state.data, isAdmin = d.project.role === 'admin';
-  const card = (t, triage) => `<article class="ticket-card" data-ticket="${t.id}">
-    <div class="row"><span class="chip chip-t ty-${TICKET_TO_TASK[t.kind]}" style="pointer-events:none">${TICKET_KIND[t.kind]}</span><span class="small muted">${timeAgo(t.createdAt)}${t.status === 'accepted' ? ' · gardé' : t.status === 'rejected' ? ' · ignoré' : ''}</span></div>
-    <h4>${esc(t.title)}</h4>
-    ${t.body ? `<p class="ticket-body">${esc(t.body)}</p>` : ''}
-    ${t.email ? `<p class="small"><a href="mailto:${esc(t.email)}?subject=${encodeURIComponent('Re : ' + t.title)}">${esc(t.email)}</a></p>` : ''}
-    ${t.imagePath ? `<a class="ticket-shot" data-shot="${esc(t.imagePath)}" target="_blank" rel="noopener" aria-label="Voir la capture d'écran"><span class="img-wait"></span></a>` : ''}
-    ${triage ? `<div class="row end"><button class="btn sm ghost" data-action="ticket-reject" data-id="${t.id}">Ignorer</button><button class="btn sm primary" data-action="ticket-accept" data-id="${t.id}">Garder comme tâche</button></div>`
-      : isAdmin ? `<div class="row end"><button class="btn sm ghost" data-action="ticket-del" data-id="${t.id}">Supprimer</button></div>` : ''}
+  const slipDate = (s) => { const x = new Date(s); return `${x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; };
+  // un ticket de caisse dans la pile : seule l'en-tête (type + date) dépasse ; toucher l'en-tête le déplie
+  const card = (t, triage, open) => `<article class="ticket-card slip ty-${TICKET_TO_TASK[t.kind]}${open ? ' open' : ''}" data-ticket="${t.id}">
+    <button type="button" class="slip-head" data-slip aria-expanded="${open ? 'true' : 'false'}">
+      <span class="slip-kind">${TICKET_KIND[t.kind]}</span><span class="slip-title">${esc(t.title)}</span>
+      <span class="slip-date">${slipDate(t.createdAt)}${t.status === 'accepted' ? ' · gardé' : t.status === 'rejected' ? ' · ignoré' : ''}</span>
+    </button>
+    <div class="slip-fold"><div class="slip-body">
+      <h4>${esc(t.title)}</h4>
+      ${t.body ? `<p class="ticket-body">${esc(t.body)}</p>` : ''}
+      ${t.email ? `<p class="small"><a href="mailto:${esc(t.email)}?subject=${encodeURIComponent('Re : ' + t.title)}">${esc(t.email)}</a></p>` : ''}
+      ${t.imagePath ? `<a class="ticket-shot" data-shot="${esc(t.imagePath)}" target="_blank" rel="noopener" aria-label="Voir la capture d'écran"><span class="img-wait"></span></a>` : ''}
+      ${triage ? `<div class="row end"><button class="btn sm ghost" data-action="ticket-reject" data-id="${t.id}">Ignorer</button><button class="btn sm primary" data-action="ticket-accept" data-id="${t.id}">Garder comme tâche</button></div>`
+        : isAdmin ? `<div class="row end"><button class="btn sm ghost" data-action="ticket-del" data-id="${t.id}">Supprimer</button></div>` : ''}
+    </div></div>
   </article>`;
   const fresh = d.tickets.filter((t) => t.status === 'new').reverse(), old = d.tickets.filter((t) => t.status !== 'new');
   openSheet(`<div class="stack">
     <div class="sheet-head"><h2 id="sheet-title">Signalements</h2><button type="button" class="btn ghost icon" data-action="close" aria-label="Fermer">${ico('x')}</button></div>
-    ${fresh.length ? fresh.map((t) => card(t, true)).join('') : '<p class="muted">Rien à trier pour le moment.</p>'}
-    ${old.length ? `<details class="ticket-old"><summary>Déjà triés · ${old.length}</summary><div class="stack">${old.map((t) => card(t, false)).join('')}</div></details>` : ''}
+    ${fresh.length ? `<div class="slip-pile">${fresh.map((t, i) => card(t, true, i === 0)).join('')}</div>` : '<p class="muted">Rien à trier pour le moment.</p>'}
+    ${old.length ? `<details class="ticket-old"><summary>Déjà triés · ${old.length}</summary><div class="slip-pile">${old.map((t) => card(t, false, false)).join('')}</div></details>` : ''}
   </div>`, (sh) => {
     sh.querySelectorAll('[data-shot]').forEach(async (a) => { try { const u = await db.ticketImageUrl(a.dataset.shot); a.href = u; a.innerHTML = `<img src="${esc(u)}" alt="Capture d'écran">`; } catch { a.remove(); } });
   });
