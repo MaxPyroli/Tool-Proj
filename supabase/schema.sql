@@ -771,7 +771,7 @@ begin
               when lock is not null then jsonb_build_object('locked_to', lock) else '{}'::jsonb end;
   end if;
 
-  if p_tool in ('get_project', 'list_tasks', 'list_notes', 'list_tickets', 'create_task', 'create_note', 'create_epic') then
+  if p_tool in ('get_project', 'list_tasks', 'list_notes', 'list_tickets', 'get_intake_integration', 'create_task', 'create_note', 'create_epic') then
     pid := coalesce(nullif(a->>'project_id', '')::bigint, lock);
     if pid is null then raise exception 'Il manque project_id.'; end if;
     if lock is not null and pid <> lock then raise exception 'Cette conversation est limitée au projet « % » (id %).', lock_name, lock; end if;
@@ -834,6 +834,11 @@ begin
       'tickets', coalesce((select jsonb_agg(row_to_json(q)) from (
         select x.id, x.kind, x.title, left(x.body, 2000) as body, nullif(x.email, '') as email, (x.image_path is not null) as has_image, x.status, x.task_id, x.created_at
         from public.tickets x where x.project_id = pid and (v_status = 'all' or x.status = v_status) order by x.id desc limit n) q), '[]'::jsonb));
+  end if;
+
+  if p_tool = 'get_intake_integration' then
+    return coalesce((select jsonb_build_object('token', f.token, 'enabled', f.enabled, 'name', p.name) from public.intake_forms f join public.projects p on p.id = f.project_id where f.project_id = pid),
+      (select jsonb_build_object('token', null, 'enabled', false, 'name', p.name) from public.projects p where p.id = pid));
   end if;
 
   if p_tool in ('get_ticket_images', 'resolve_ticket') then

@@ -3,7 +3,7 @@
 // la base ne garde que son empreinte SHA-256 ; les outils tournent avec les droits de la personne (public.mcp_call).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import { AuthError, handleMessage } from "./mcp.js";
+import { AuthError, handleMessage, integrationGuide } from "./mcp.js";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
@@ -77,6 +77,7 @@ Deno.serve(async (req) => {
     if (data?.auth === false) throw new AuthError("Accès refusé");
     if (tool === "get_task_images") return await withPictures(data, Number(args.limit));
     if (tool === "get_ticket_images") return await withTicketPicture(data);
+    if (tool === "get_intake_integration") return integrationGuide(data, "https://toolproj.panamedev.fr", Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") ?? "<clé publique de Tool Proj>");
     if (tool === "resolve_ticket" && data?.task_id && data?.image_path) {
       const { data: row } = await sb.from("tasks").select("project_id").eq("id", data.task_id).maybeSingle();
       const copied = row ? await copyTicketPicture(String(data.image_path), Number(data.task_id), Number(row.project_id)) : false;

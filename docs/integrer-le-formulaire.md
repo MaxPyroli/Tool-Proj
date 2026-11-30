@@ -109,4 +109,5 @@ puis ajouter `"p_image": "LE_JETON/<un-identifiant-unique>.jpg"` dans la requêt
 ## 6. Trier les tickets
 
 - Dans l'app : **Aperçu → Signalements → Ouvrir la boîte**. **Garder comme tâche** crée une tâche du bon type (bug → bug, idée → idée, suggestion → amélioration, question → tâche) avec la capture ; **Ignorer** la range.
+- **Pour intégrer le formulaire dans une app avec Claude** : dans la conversation de l'app, avec le connecteur Tool Proj, dis « ajoute le formulaire de signalements à l'app (projet X) ». Claude appelle `get_intake_integration` : il reçoit le lien secret du projet et le code prêt à coller (Android, WebView, iframe, API) et l'ajoute lui-même. Le formulaire doit être activé d'abord dans l'app (§ 1).
 - Avec Claude (connecteur Tool Proj) : `list_tickets` (les tickets à trier), `get_ticket_images` (la capture), `resolve_ticket` (garder ou ignorer, seulement si tu le demandes). Rien ne se supprime jamais par le connecteur.

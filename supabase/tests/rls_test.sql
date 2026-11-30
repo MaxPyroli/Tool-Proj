@@ -267,6 +267,9 @@ do $$ declare r jsonb; tid bigint; kid bigint; other_pid bigint; pidv bigint := 
   assert jsonb_array_length(r->'tickets') = 2 and (r->>'form_enabled')::boolean, 'lecture seule : on lit les signalements';
   assert (public.mcp_call(repeat('2', 64), 'list_tickets', jsonb_build_object('project_id', pidv, 'status', 'accepted'))->'tickets') = '[]'::jsonb, 'filtre par statut';
   perform pg_temp.expect_error(format($f$select public.mcp_call(repeat('6', 64), 'list_tickets', '{"project_id": %s}')$f$, pidv), 'accès');
+  r := public.mcp_call(repeat('2', 64), 'get_intake_integration', jsonb_build_object('project_id', pidv));
+  assert (r->>'enabled')::boolean and length(r->>'token') >= 20, 'intégration : jeton et état renvoyés (lecture seule)';
+  perform pg_temp.expect_error(format($f$select public.mcp_call(repeat('6', 64), 'get_intake_integration', '{"project_id": %s}')$f$, pidv), 'accès');
   kid := (select id from tickets where title = 'Plantage au lancement');
   assert public.mcp_call(repeat('2', 64), 'get_ticket_images', jsonb_build_object('ticket_id', kid))->'images'->0->>'path' like 'jeton/%', 'chemin de la capture renvoyé';
   perform pg_temp.expect_error(format($f$select public.mcp_call(repeat('6', 64), 'get_ticket_images', '{"ticket_id": %s}')$f$, kid), 'n''existe pas');
