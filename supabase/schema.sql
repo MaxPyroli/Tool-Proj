@@ -536,11 +536,37 @@ create table if not exists private.push_config (
 );
 alter table private.push_config enable row level security;
 
--- Envoie (sans jamais bloquer l'écriture en cours) une notification à tous les appareils d'une personne.
+-- Historique des notifications de chaque personne (affiché par la cloche de l'app) : une ligne par notification, push ou non.
+create table if not exists public.notifications (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null check (char_length(title) <= 200),
+  body text not null default '' check (char_length(body) <= 500),
+  url text not null default '#/' check (char_length(url) <= 200),
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+alter table public.notifications enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'notifications' and policyname = 'notifications_select') then
+    create policy "notifications_select" on public.notifications for select to authenticated using (user_id = auth.uid());
+    create policy "notifications_update" on public.notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+  end if;
+end $$;
+revoke all on public.notifications from anon, authenticated;
+grant select, update (read_at) on public.notifications to authenticated;
+
+-- Envoie (sans jamais bloquer l'écriture en cours) une notification à tous les appareils d'une personne, et la garde dans son historique.
 create or replace function private.push_to(p_user uuid, p_title text, p_body text, p_url text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare c record;
 begin
+  begin
+    insert into public.notifications (user_id, title, body, url)
+      values (p_user, left(coalesce(p_title, ''), 200), left(coalesce(p_body, ''), 500), left(coalesce(p_url, '#/'), 200));
+  exception when others then null;
+  end;
   select * into c from private.push_config where id = 1;
   if c.url is null or c.secret is null then return; end if;
   if not exists (select 1 from public.push_subscriptions where user_id = p_user) then return; end if;
@@ -1002,6 +1028,24 @@ create policy "tickets_remove" on public.tickets for delete to authenticated usi
 revoke all on public.intake_forms, public.tickets from anon, authenticated;
 grant select, update (intro) on public.intake_forms to authenticated;
 grant select, update (status, task_id), delete on public.tickets to authenticated;
+
+-- Nouveau signalement reçu par le formulaire public : les admins du projet sont prévenus.
+create or replace function public.tickets_notify() returns trigger language plpgsql security definer set search_path = '' as $$
+declare m record; k text; proj text;
+begin
+  k := case new.kind when 'bug' then 'Bug' when 'idea' then 'Idée' when 'suggestion' then 'Suggestion' else 'Question' end;
+  select name into proj from public.projects where id = new.project_id;
+  for m in select user_id from public.memberships where project_id = new.project_id and role = 'admin' loop
+    perform private.push_to(m.user_id, 'Nouveau signalement', k || ' : ' || left(new.title, 120) || ' (' || coalesce(proj, 'projet') || ')', '#/p/' || new.project_id || '/apercu');
+  end loop;
+  return null;
+exception when others then return null;
+end $$;
+drop trigger if exists tickets_notify on public.tickets;
+create trigger tickets_notify after insert on public.tickets
+  for each row execute function public.tickets_notify();
+revoke execute on function public.tickets_notify() from public, anon, authenticated;
+
 
 -- Un admin active / coupe le formulaire ou renouvelle le lien (l'ancien lien cesse de marcher).
 create or replace function public.intake_set(p_project bigint, p_enabled boolean default null, p_rotate boolean default false)

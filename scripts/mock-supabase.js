@@ -73,6 +73,15 @@ if (!db.intake_forms) { // formulaire public de démonstration (projet « Appli 
   save();
 }
 if (!db.tickets) db.tickets = [];
+if (!db.notifications) { // historique de notifications de démonstration
+  const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
+  db.notifications = [
+    { id: 1, title: 'Nouveau signalement', body: 'Bug : Le GPS se coupe dans le métro (Appli vélo)', url: '#/p/1/apercu', read_at: null, created_at: ago(14) },
+    { id: 2, title: 'Une tâche pour toi', body: 'Karim t\'a assigné « Corriger la police du titre » (Appli vélo)', url: '#/p/1/taches', read_at: null, created_at: ago(190) },
+    { id: 3, title: 'Nouveau projet', body: 'Léa t\'a ajouté au projet « Boutique de sorties »', url: '#/p/1', read_at: ago(1000), created_at: ago(2900) },
+  ];
+  save();
+}
 const fixSeq = () => { for (const t of Object.keys(db)) if (Array.isArray(db[t])) db.seq[t] = Math.max(db.seq[t] || 0, ...db[t].map((r) => (typeof r.id === 'number' ? r.id : 0))); };
 fixSeq();
 
@@ -128,6 +137,7 @@ class Query {
   insert(v) { this.op = 'insert'; this.payload = v; return this; }
   update(v) { this.op = 'update'; this.payload = v; return this; }
   delete() { this.op = 'delete'; return this; }
+  is(c, v) { this.preds.push((r) => (v === null ? r[c] == null : r[c] === v)); return this; }
   eq(c, v) { this.preds.push((r) => r[c] === v || String(r[c]) === String(v)); return this; }
   or(s) { this.preds.push(parseOr(s)); return this; }
   order(c, o = {}) { this.ord.push([c, o.ascending !== false]); return this; }

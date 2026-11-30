@@ -665,9 +665,32 @@ function renderList() {
   <button class="fab hide-lg" data-action="new-project" aria-label="Nouveau projet">+ Projet</button>`; });
 }
 
+// ---------- cloche : historique des notifications (bêta) ----------
+state.notifs = []; state.notifUnread = 0;
+const bellButton = () => `<button class="btn ghost icon bell-btn" data-action="notifs" data-bell aria-label="Notifications${state.notifUnread ? ` (${state.notifUnread} non lues)` : ''}">${ico('bell')}${state.notifUnread ? `<i class="bell-count">${state.notifUnread > 9 ? '9+' : state.notifUnread}</i>` : ''}</button>`;
+async function refreshNotifs() {
+  if (!isBeta() || !state.me) return;
+  state.notifs = await db.listNotifications();
+  const n = state.notifs.filter((x) => !x.read_at).length;
+  if (n === state.notifUnread) return;
+  state.notifUnread = n;
+  document.querySelectorAll('[data-bell]').forEach((b) => b.outerHTML = bellButton());
+}
+function notifsSheet() {
+  const items = state.notifs, unread = items.filter((n) => !n.read_at).length;
+  const row = (n) => `<li><a class="notif-row${n.read_at ? '' : ' unread'}" href="${esc(n.url || '#/')}" data-action="notif-go">
+    <span class="notif-dot" aria-hidden="true"></span><span class="notif-main"><b>${esc(n.title)}</b><span>${esc(n.body)}</span></span><small>${timeAgo(n.created_at)}</small></a></li>`;
+  openSheet(`<div class="stack">
+    <div class="sheet-head"><h2 id="sheet-title">Notifications</h2><button type="button" class="btn ghost icon" data-action="close" aria-label="Fermer">${ico('x')}</button></div>
+    ${items.length ? `<ul class="notif-list">${items.map(row).join('')}</ul><p class="small muted">Les 60 dernières. Elles s'affichent ici même si les notifications du téléphone sont coupées.</p>`
+      : '<p class="muted">Rien pour le moment. Tu verras ici les tâches qu\'on t\'assigne, les projets où l\'on t\'ajoute et les signalements reçus.</p>'}
+  </div>`);
+  if (unread) db.markNotificationsRead().then(() => { items.forEach((n) => { n.read_at = n.read_at || new Date().toISOString(); }); state.notifUnread = 0; document.querySelectorAll('[data-bell]').forEach((b) => b.outerHTML = bellButton()); });
+}
+
 function topbar(inner) {
   return `<header class="topbar"><div class="topbar-inner">${inner}
-    <button class="btn ghost icon" data-action="account" aria-label="Mon compte${hasNews() ? ' (nouveautés)' : ''}">${avatar(state.me)}${hasNews() ? '<i class="news-dot"></i>' : ''}</button></div></header>`;
+    ${isBeta() ? bellButton() : ''}<button class="btn ghost icon" data-action="account" aria-label="Mon compte${hasNews() ? ' (nouveautés)' : ''}">${avatar(state.me)}${hasNews() ? '<i class="news-dot"></i>' : ''}</button></div></header>`;
 }
 
 // ---------- project form ----------
@@ -2631,6 +2654,8 @@ const actions = {
     try { state.data.intake = await db.setIntake(state.pid, { rotate: true }); toast('Nouveau lien créé'); intakeSheet(); } catch (e) { toast(e.message, true); }
   },
   'tickets-open': () => ticketsSheet(),
+  notifs: async () => { await refreshNotifs(); notifsSheet(); },
+  'notif-go': () => closeSheet({ navigating: true }),
   'ticket-reject': async (el) => { try { await db.updateTicket(Number(el.dataset.id), { status: 'rejected' }); await reloadProject(); ticketsSheet(); } catch (e) { toast(e.message, true); } },
   'ticket-del': async (el) => { const t = state.data.tickets.find((x) => x.id === Number(el.dataset.id)); try { await db.deleteTicket(t.id, t.imagePath); await reloadProject(); ticketsSheet(); } catch (e) { toast(e.message, true); } },
   'ticket-accept': async (el) => {
@@ -2967,7 +2992,8 @@ $app.addEventListener('input', (e) => {
 
 // Safety net in case a live update was missed (phone asleep, network change).
 setInterval(run(refreshIfIdle), 30000);
-document.addEventListener('visibilitychange', run(async () => { if (!document.hidden) await refreshIfIdle(); }));
+setInterval(() => { if (!document.hidden) refreshNotifs().catch(() => {}); }, 60000);
+document.addEventListener('visibilitychange', run(async () => { if (!document.hidden) { await refreshIfIdle(); refreshNotifs().catch(() => {}); } }));
 
 // The bottom bar and the round button jump above the keyboard on phones: hide them while typing.
 const TYPING = 'input:not([type=range]):not([type=color]):not([type=checkbox]):not([type=radio]), textarea, select';
@@ -3014,6 +3040,7 @@ function signedIn() {
   state.authError = ''; state.authInfo = ''; state.authStep = 'email';
   try { if (location.href.endsWith('#')) history.replaceState(null, '', location.pathname + location.search); } catch { /* idem */ }
   render();
+  refreshNotifs().catch(() => {});
   if (state.me && !state.me.onboarded) welcomeSheet();
   else if (state.me && passkeysMoved() && store.get('passkeysMoved', '') !== '1') {
     store.set('passkeysMoved', '1');

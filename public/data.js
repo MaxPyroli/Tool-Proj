@@ -98,6 +98,13 @@ export async function listOpens() {
 export async function markOpened(projectId) {
   try { await sb.from('project_opens').upsert({ project_id: projectId, opened_at: new Date().toISOString() }, { onConflict: 'project_id,user_id' }); } catch { /* sans importance */ }
 }
+/** Historique des notifications de la personne (jamais bloquant : sans la table, liste vide). */
+export async function listNotifications() {
+  try { const { data, error } = await sb.from('notifications').select('id, title, body, url, read_at, created_at').order('created_at', { ascending: false }).limit(60); return error ? [] : (data || []); } catch { return []; }
+}
+export async function markNotificationsRead() {
+  try { await sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); } catch { /* sans importance */ }
+}
 export async function listPasskeys() { return ok(await sb.auth.passkey.list()) || []; }
 export async function deletePasskey(id) { ok(await sb.auth.passkey.delete({ passkeyId: id })); }
 

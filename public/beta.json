@@ -14,5 +14,9 @@
   {
     "title": "Tableau de bord du projet",
     "text": "L'onglet Aperçu devient un vrai tableau de bord : avancement, post-it de chiffres clés (à faire, finies cette semaine, bugs, à toi, signalements), « À regarder en premier », graphique des 8 dernières semaines, répartition par type et priorité, chantiers, équipe. Toucher un chiffre ouvre les tâches filtrées."
+  },
+  {
+    "title": "Cloche des notifications",
+    "text": "Une cloche en haut garde l'historique de tes notifications (tâche assignée, ajout à un projet, signalement reçu), avec un point rouge pour les non lues. Les admins d'un projet sont aussi prévenus quand un signalement arrive."
   }
 ]

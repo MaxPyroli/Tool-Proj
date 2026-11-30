@@ -1518,3 +1518,15 @@ dialog#sheet:focus, dialog#sheet:focus-visible { outline: none; }
 .slip-body a { color: #0b5d54; }
 .slip .btn.ghost { color: #26231c; border-color: #b9b29c; }
 @media (prefers-reduced-motion: reduce) { .slip-fold { transition: none; } }
+
+/* Cloche des notifications (bêta) */
+.bell-btn { position: relative; }
+.bell-count { position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--danger, #e03131); color: #fff; font: 700 .68rem/17px var(--f-body, inherit); font-style: normal; text-align: center; border: 2px solid var(--bg); box-sizing: content-box; }
+.notif-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.notif-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--ink); text-decoration: none; }
+.notif-row.unread { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.notif-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.notif-row.unread .notif-dot { background: var(--accent); }
+.notif-main { display: grid; gap: 2px; min-width: 0; }
+.notif-main b { font-weight: 700; } .notif-main span { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.notif-row small { color: var(--muted); white-space: nowrap; }

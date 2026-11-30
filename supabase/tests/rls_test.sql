@@ -414,6 +414,11 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 do $$ begin assert (select count(*) from tickets where project_id = current_setting('t.fpid')::bigint and status = 'new') = 1, 'le membre voit le signalement'; end $$;
+do $$ begin assert (select count(*) from notifications where title = 'Nouveau signalement' and body like 'Bug : Ça plante%' and url like '#/p/%/apercu' and read_at is null) = 1, 'l''admin reçoit une notification pour le signalement (historique)'; end $$;
+update notifications set read_at = now();
+do $$ begin assert (select count(*) from notifications where read_at is null) = 0, 'je marque mes notifications comme lues'; end $$;
+select pg_temp.expect_error('update notifications set title = ''piraté''', 'permission denied');
+select pg_temp.expect_error('insert into notifications (user_id, title) values (auth.uid(), ''faux'')', 'permission denied');
 update tickets set status = 'rejected' where id = :tid;
 select pg_temp.expect_error(format('update tickets set title = ''piraté'' where id = %s', :tid), 'permission denied');
 -- couper le formulaire : l'envoi est refusé ; renouveler : l'ancien lien est mort
