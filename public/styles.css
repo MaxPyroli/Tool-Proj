@@ -1414,7 +1414,14 @@ dialog#sheet:focus, dialog#sheet:focus-visible { outline: none; }
 .dash { display: grid; gap: 16px; }
 .dash h3 { margin: 0; }
 .dash-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-@media (min-width: 1000px) { .dash-top { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); } .dash-top .dash-hero .hero { flex-direction: column; text-align: center; } }
+@media (min-width: 1000px) { .dash-top { grid-template-columns: minmax(440px, 500px) minmax(0, 1fr); } .dash-top .dash-hero { display: grid; align-items: center; }
+  .dash-top .dash-hero .hero { flex-wrap: nowrap; gap: 24px; }
+  .dash-top .dash-hero .ring { width: 190px; height: 190px; }
+  .dash-top .dash-hero .ring > div { width: 150px; height: 150px; }
+  .dash-top .dash-hero .ring strong { font-size: 2.6rem; }
+  .dash-top .dash-hero .ring small { font-size: .85rem; }
+  .dash-top .dash-hero .row { flex-wrap: wrap; }
+  .dash-top .dash-hero .prog-edit input { width: 100%; } }
 .dash-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding: 8px 2px 2px; align-content: center; }
 @media (min-width: 1000px) { .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-tiles .dash-tile:last-child:nth-child(odd) { grid-column: 1 / -1; } }
