@@ -10,5 +10,9 @@
   {
     "title": "Formulaire public (signalements)",
     "text": "Dans l'aperçu d'un projet (admin) : « Activer le formulaire ». Tu obtiens un lien, un QR code et un code à copier pour l'intégrer dans un site ou une app Android (WebView, iframe ou API). Les utilisateurs envoient bug, idée, suggestion ou question (avec capture d'écran et e-mail facultatifs) sur une page en ticket de caisse ; tout arrive dans « Signalements », où tu gardes un envoi comme tâche ou tu l'ignores."
+  },
+  {
+    "title": "Tableau de bord du projet",
+    "text": "L'onglet Aperçu devient un vrai tableau de bord : avancement, post-it de chiffres clés (à faire, finies cette semaine, bugs, à toi, signalements), « À regarder en premier », graphique des 8 dernières semaines, répartition par type et priorité, chantiers, équipe. Toucher un chiffre ouvre les tâches filtrées."
   }
 ]

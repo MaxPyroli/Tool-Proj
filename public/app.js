@@ -837,6 +837,7 @@ function linksSheet(editId = null) {
 }
 
 function viewOverview(d) {
+  if (isBeta()) return dashboardView(d);
   const p = d.project;
   const top = [...d.notes].filter((n) => n.votes > 0).sort((a, b) => b.votes - a.votes).slice(0, 3);
   const todo = d.tasks.filter((t) => t.status === 'todo').length;
@@ -894,6 +895,130 @@ function viewOverview(d) {
             <p class="small muted">Les plus anciens disparaissent tout seuls (20 au plus, 14 jours).</p>`
           : `<p class="small muted act-last"><b>${esc(d.activity[0].user || 'Quelqu\'un')}</b> ${esc(d.activity[0].message)} · ${timeAgo(d.activity[0].createdAt)}</p>`}
       </section>
+    </div>
+  </div>`;
+}
+
+// ---------- BÊTA : tableau de bord du projet (onglet Aperçu) ----------
+const DAY = 864e5;
+const weekStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }; // lundi 0 h
+const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
+
+/** Tout ce que le tableau de bord affiche, calculé une fois. */
+function dashStats(d) {
+  const me = state.me.id, now = Date.now(), ws = weekStart(now);
+  const open = d.tasks.filter((t) => t.status !== 'done'), ts = (t, k) => (t[k] ? Date.parse(t[k]) : 0);
+  const doneIn = (a, b) => d.tasks.filter((t) => t.status === 'done' && ts(t, 'doneAt') >= a && ts(t, 'doneAt') < b).length;
+  const weeks = Array.from({ length: 8 }, (_, i) => {
+    const a = ws - (7 - i) * 7 * DAY, b = a + 7 * DAY;
+    return { a, created: d.tasks.filter((t) => ts(t, 'createdAt') >= a && ts(t, 'createdAt') < b).length, done: doneIn(a, b) };
+  });
+  const ticketsNew = d.intake?.enabled ? d.tickets.filter((t) => t.status === 'new').length : 0;
+  const seen = new Set(), watch = [];
+  const add = (item) => { if (item.id && seen.has(item.id)) return; if (item.id) seen.add(item.id); if (watch.length < 7) watch.push(item); };
+  if (ticketsNew) add({ ico: 'bell', text: `${plural(ticketsNew, 'signalement')} à trier`, sub: 'envoyés par les utilisateurs', action: 'tickets-open' });
+  open.filter((t) => t.type === 'bug' && t.priority === 'high').slice(0, 3).forEach((t) => add({ id: t.id, ico: 'bug', text: t.title, sub: 'bug, priorité haute', action: 'open-task' }));
+  open.filter((t) => t.assigneeId === me && t.priority === 'high').slice(0, 2).forEach((t) => add({ id: t.id, ico: 'flag', text: t.title, sub: 'à toi, priorité haute', action: 'open-task' }));
+  open.filter((t) => now - ts(t, 'createdAt') > 30 * DAY).sort((x, y) => ts(x, 'createdAt') - ts(y, 'createdAt')).slice(0, 2)
+    .forEach((t) => add({ id: t.id, ico: 'calendar', text: t.title, sub: `ouverte depuis ${Math.round((now - ts(t, 'createdAt')) / DAY)} jours`, action: 'open-task' }));
+  return {
+    open, watch, weeks, ticketsNew,
+    todo: open.length, bugs: open.filter((t) => t.type === 'bug').length, mine: open.filter((t) => t.assigneeId === me).length,
+    ideas: open.filter((t) => t.type === 'idea').length,
+    doneWeek: doneIn(ws, ws + 7 * DAY), donePrev: doneIn(ws - 7 * DAY, ws),
+    byType: TYPE_LIST.map((k) => [k, open.filter((t) => t.type === k).length]),
+    byPrio: ['high', 'normal', 'low'].map((k) => [k, open.filter((t) => t.priority === k).length]),
+  };
+}
+
+function dashChart(weeks) {
+  const W = 560, H = 190, L = 28, B = 26, T = 12, max = Math.max(4, ...weeks.flatMap((w) => [w.created, w.done]));
+  const top = Math.ceil(max / 2) * 2, y = (v) => T + (H - T - B) * (1 - v / top), slot = (W - L) / weeks.length, bw = Math.min(16, slot / 2 - 4);
+  const lines = [0, top / 2, top].map((v) => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="dc-grid"/><text x="${L - 6}" y="${y(v) + 4}" class="dc-y" text-anchor="end">${v}</text>`).join('');
+  const bars = weeks.map((w, i) => {
+    const cx = L + slot * i + slot / 2, lab = new Date(w.a).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' });
+    return `<g><title>Semaine du ${lab} : ${plural(w.created, 'créée')}, ${plural(w.done, 'terminée')}</title>
+      <rect x="${cx - bw - 1}" y="${y(w.created)}" width="${bw}" height="${Math.max(0, H - B - y(w.created))}" class="dc-new"/>
+      <rect x="${cx + 1}" y="${y(w.done)}" width="${bw}" height="${Math.max(0, H - B - y(w.done))}" class="dc-done"/>
+      <text x="${cx}" y="${H - 8}" class="dc-x" text-anchor="middle">${i === weeks.length - 1 ? 'cette sem.' : lab}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="dash-svg" role="img" aria-label="Tâches créées et terminées par semaine, sur 8 semaines">${lines}${bars}</svg>`;
+}
+
+function dashboardView(d) {
+  const p = d.project, st = dashStats(d), isAdmin = p.role === 'admin';
+  const delta = st.doneWeek - st.donePrev;
+  const tile = (cls, n, label, sub, act, extra = '') => `<button class="dash-tile c-${cls}" ${act}><strong class="num">${n}</strong><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}${extra}</button>`;
+  const go = (f) => `data-action="dash-go" data-f="${f}"`;
+  const epics = d.epics.filter((e) => e.horizon !== 'done').sort(sortEpics);
+  const maxLoad = Math.max(1, ...d.members.map((m) => st.open.filter((t) => t.assigneeId === m.id).length));
+  const noOne = st.open.filter((t) => !t.assigneeId).length;
+  const total = Math.max(1, st.open.length);
+  const stack = (arr, cls) => `<div class="dash-stack" role="img" aria-label="${arr.map(([k, n]) => `${n} ${cls === 'type' ? TYPES[k] : PRIORITY[k]}`).join(', ')}">${arr.filter(([, n]) => n).map(([k, n]) => `<i class="ds-${cls}-${k}" style="flex:${n}" title="${esc(cls === 'type' ? TYPES[k] : PRIORITY[k])} : ${n}"></i>`).join('')}</div>
+    <ul class="dash-legend">${arr.map(([k, n]) => `<li><i class="ds-${cls}-${k}"></i>${esc(cls === 'type' ? TYPES[k] : PRIORITY[k])} <b class="num">${n}</b></li>`).join('')}</ul>`;
+  const top = [...d.notes].filter((n) => n.votes > 0).sort((a, b) => b.votes - a.votes).slice(0, 3);
+  return `<div class="dash">
+    <div class="dash-top">
+    <section class="dash-hero panel">
+      <div class="hero">
+        <div class="ring" style="--p:${p.progress}" role="img" aria-label="Avancement ${p.progress} %"><div><div><strong class="num">${p.progress}%</strong><small>avancement</small></div></div></div>
+        <div class="stack grow" style="gap:8px">
+          <div class="row"><span class="pill ${p.status}">${STATUS[p.status]}</span><span class="role ${p.role}">${isAdmin ? 'tu es admin' : 'tu es membre'}</span></div>
+          ${isAdmin ? `<label class="prog-edit"><span class="small muted">Ajuster l'avancement</span><input type="range" id="ov-prog" min="0" max="100" step="5" value="${p.progress}" data-change="progress" aria-label="Avancement du projet"></label>` : '<p class="muted small">Avancement estimé par les admins du projet.</p>'}
+          ${p.dueDate ? `<span class="with-ico small">${ico('calendar', 15)} ${esc(dueLabel(p.dueDate))}</span>` : ''}
+        </div>
+      </div>
+    </section>
+    <div class="dash-tiles">
+      ${tile('yellow', st.todo, 'à faire', '', go('all'))}
+      ${tile('green', st.doneWeek, 'finies cette semaine', st.donePrev || st.doneWeek ? `${delta > 0 ? '+' : ''}${delta} sur la semaine d'avant` : '', 'data-action="dash-go" data-f="done"')}
+      ${tile('orange', st.bugs, st.bugs > 1 ? 'bugs ouverts' : 'bug ouvert', '', go('bug'))}
+      ${tile('blue', st.mine, 'à toi', '', go('mine'))}
+      ${st.ticketsNew || d.intake?.enabled ? tile('pink', st.ticketsNew, st.ticketsNew > 1 ? 'signalements à trier' : 'signalement à trier', '', 'data-action="tickets-open"') : tile('pink', st.ideas, st.ideas > 1 ? 'idées ouvertes' : 'idée ouverte', '', go('idea'))}
+    </div>
+    </div>
+    <div class="dash-cols">
+      <div class="stack" style="gap:16px">
+        <section class="panel"><h3>À regarder en premier</h3>
+          ${st.watch.length ? `<ul class="dash-watch">${st.watch.map((w) => `<li><button ${w.id ? `data-action="${w.action}" data-id="${w.id}"` : `data-action="${w.action}"`}><span class="dw-ico">${ico(w.ico, 18)}</span><span class="grow"><b>${esc(w.text)}</b><small>${esc(w.sub)}</small></span></button></li>`).join('')}</ul>`
+            : '<p class="muted small">Rien d\'urgent : pas de bug en haute priorité, rien qui traîne. Bravo.</p>'}
+        </section>
+        <section class="panel dash-chart"><div class="row between"><h3>Activité · 8 semaines</h3>
+          <span class="dash-key"><i class="dk-new"></i>créées <i class="dk-done"></i>terminées</span></div>
+          ${dashChart(st.weeks)}
+          <p class="small muted">${plural(st.weeks.reduce((n, w) => n + w.created, 0), 'tâche créée', 'tâches créées')} et ${plural(st.weeks.reduce((n, w) => n + w.done, 0), 'terminée')} sur 8 semaines.</p>
+        </section>
+        <section class="panel"><div class="row between"><h3>Chantiers</h3><button class="link-btn small" data-action="goto-roadmap">Voir tout</button></div>
+          ${epics.length ? `<div class="stack" style="gap:12px">${epics.slice(0, 8).map((e) => { const pr = epicProgress(d, e.id), bugs = pr.items.filter((t) => t.type === 'bug' && t.status !== 'done').length; return `
+            <button class="now-epic" data-action="open-epic" data-id="${e.id}"><span class="row between"><b>${esc(e.title)}</b><span class="small muted num">${bugs ? `<span class="dash-bug">${plural(bugs, 'bug')}</span> · ` : ''}${pr.done}/${pr.total}</span></span>
+            <span class="progress"><i style="width:${pr.pct}%"></i></span></button>`; }).join('')}</div>` : '<p class="muted small">Pas encore de chantier.</p>'}
+        </section>
+      </div>
+      <div class="stack" style="gap:16px">
+        <section class="panel"><h3>Ce qu'il reste à faire</h3>
+          <span class="label">Par type</span>${stack(st.byType, 'type')}
+          <span class="label">Par priorité</span>${stack(st.byPrio, 'prio')}
+        </section>
+        <section class="panel"><h3>L'équipe</h3>
+          <ul class="dash-team">${d.members.map((m) => { const n = st.open.filter((t) => t.assigneeId === m.id).length; return `<li>${avatar(m)}<span class="grow"><span class="row between"><b>${esc(m.displayName)}</b><span class="small muted num">${n} à faire</span></span><span class="progress"><i style="width:${Math.round((n / maxLoad) * 100)}%"></i></span></span></li>`; }).join('')}
+          ${noOne ? `<li class="muted small">${plural(noOne, 'tâche')} sans personne assignée</li>` : ''}</ul>
+        </section>
+        <section class="panel"><div class="row between"><h3>Idées les plus votées</h3><a class="small" href="#/p/${p.id}/idees">Voir le mur</a></div>
+          ${top.length ? `<div class="top-ideas">${top.map((n) => `<button class="mini-note c-${n.color}" data-action="open-note" data-id="${n.id}"><span>${esc(n.text.split('\n')[0] || 'Post-it vide')}</span><span>${ico('thumb', 14)} ${n.votes}</span></button>`).join('')}</div>`
+            : `<p class="muted small">Vote pour les post-it avec le pouce ${ico('thumb', 14)} : les favoris apparaîtront ici.</p>`}
+        </section>
+        ${intakeCard(d)}
+        <section class="panel">
+          ${linksBlock(d)}
+          ${p.description ? `<div class="stack" style="gap:6px"><span class="label">Description</span><p class="description">${md(p.description)}</p></div>` : isAdmin ? '<p class="muted small">Pas encore de description. <button class="link-btn" data-action="edit-project">En ajouter une</button></p>' : ''}
+        </section>
+        <section class="panel activity">
+          <button class="panel-toggle" data-action="toggle-activity" aria-expanded="${state.activityOpen}"><h3>Activité récente</h3>${d.activity.length ? `<span class="count num">${d.activity.length}</span>` : ''}<span class="chev" aria-hidden="true">${state.activityOpen ? '▴' : '▾'}</span></button>
+          ${!d.activity.length ? '<p class="muted small">Rien pour le moment.</p>'
+            : state.activityOpen ? `<ul class="feed">${d.activity.map((a) => `<li><span class="grow"><b>${esc(a.user || 'Quelqu\'un')}</b> ${esc(a.message)}<time>${timeAgo(a.createdAt)}</time></span></li>`).join('')}</ul>`
+            : `<p class="small muted act-last"><b>${esc(d.activity[0].user || 'Quelqu\'un')}</b> ${esc(d.activity[0].message)} · ${timeAgo(d.activity[0].createdAt)}</p>`}
+        </section>
+      </div>
     </div>
   </div>`;
 }
@@ -2405,6 +2530,7 @@ const actions = {
     
     state.data = null; location.hash = '#/';
   },
+  'dash-go': (el) => { const f = el.dataset.f; if (f === 'done') { state.showDone = true; state.taskFilter = 'all'; } else state.taskFilter = f; location.hash = `#/p/${state.pid}/taches`; }, // BÊTA : une tuile du tableau de bord ouvre la liste filtrée
   'goto-roadmap': () => { location.hash = `#/p/${state.pid}/taches`; },
   'task-filter': (el) => { state.taskFilter = el.dataset.v; renderProject(); },
   'toggle-done': () => { state.showDone = !state.showDone; renderProject(); },
