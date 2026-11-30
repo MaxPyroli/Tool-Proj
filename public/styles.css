@@ -948,7 +948,7 @@ dialog#sheet { overflow: visible; background: transparent; box-shadow: none; bor
   --rule: rgb(255 255 255 / .035); --margin: rgb(224 110 110 / .34); --margin2: rgb(224 110 110 / .2); } }
 :root[data-theme="dark"] dialog#sheet { --paper: #26241f; --bg: #26241f; --surface: #26241f; --surface-2: #312e27; --line: #4a4538;
   --rule: rgb(255 255 255 / .035); --margin: rgb(224 110 110 / .34); --margin2: rgb(224 110 110 / .2); }
-dialog#sheet .sheet-body { border-radius: 0; padding-top: 26px; background-color: var(--paper); background-attachment: local;
+dialog#sheet .sheet-body { border-radius: 0; padding-top: 34px; background-color: var(--paper); background-attachment: local;
   background-image: linear-gradient(90deg, transparent 10px, var(--margin) 10px 11px, transparent 11px 14px, var(--margin2) 14px 15px, transparent 15px),
     repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule) 27px 28px);
   -webkit-mask: radial-gradient(circle 4.5px at 8px 0, #0000 97%, #000) 0 0 / 16px 9px repeat-x, linear-gradient(#000 0 0) 0 9px / 100% 100% no-repeat;
@@ -1288,7 +1288,7 @@ dialog#sheet:focus, dialog#sheet:focus-visible { outline: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qa-sheet { --paper: #26241f; --bg: #26241f; --surface: #26241f; --surface-2: #312e27; --line: #4a4538; --rule: rgb(255 255 255 / .035); --margin: rgb(224 110 110 / .34); --margin2: rgb(224 110 110 / .2); } }
 .composer.open .qa-sheet, .composer.dragging .qa-sheet { pointer-events: auto; }
 .composer.open .qa-sheet, .composer.dragging .qa-sheet, .composer.closing .qa-sheet { will-change: transform, opacity; }
-.qa-sheet-body { display: flex; flex-direction: column; height: 100%; padding-top: 26px; background-color: var(--paper); background-image: linear-gradient(90deg, transparent 10px, var(--margin) 10px 11px, transparent 11px 14px, var(--margin2) 14px 15px, transparent 15px), repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule) 27px 28px);
+.qa-sheet-body { display: flex; flex-direction: column; height: 100%; padding-top: 34px; background-color: var(--paper); background-image: linear-gradient(90deg, transparent 10px, var(--margin) 10px 11px, transparent 11px 14px, var(--margin2) 14px 15px, transparent 15px), repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule) 27px 28px);
   -webkit-mask: radial-gradient(circle 4.5px at 8px 0, #0000 97%, #000) 0 0 / 16px 9px repeat-x, linear-gradient(#000 0 0) 0 9px / 100% 100% no-repeat;
   mask: radial-gradient(circle 4.5px at 8px 0, #0000 97%, #000) 0 0 / 16px 9px repeat-x, linear-gradient(#000 0 0) 0 9px / 100% 100% no-repeat; }
 .qa-sheet-head { display: flex; flex: none; align-items: center; justify-content: space-between; height: 34px; padding: 0 12px 0 24px; margin-top: 4px; opacity: max(0, calc((var(--p) - .45) * 2)); }
@@ -1461,7 +1461,7 @@ dialog#sheet:focus, dialog#sheet:focus-visible { outline: none; }
 .dash-bug { color: color-mix(in srgb, var(--c-bug) 78%, var(--ink)); font-weight: 700; }
 
 /* Tableau de bord : feuilles de papier (lisibles : fond uni, le style est dans les bords et les titres) */
-.dash .panel { --sheet: var(--accent); position: relative; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--line)); border-top: 7px solid var(--sheet);
+.dash .panel { --sheet: var(--accent); position: relative; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--line)); padding-top: 34px;
   background: color-mix(in srgb, var(--surface) 94%, #f5e9c8);
   box-shadow: 3px 3px 0 -1px var(--surface-2), 3px 3px 0 0 color-mix(in srgb, var(--ink) 14%, var(--line)), 0 10px 18px -12px rgb(0 0 0 / .4); }
 :root[data-theme="dark"] .dash .panel, :root:not([data-theme="light"]) .dash .panel { }
@@ -1471,8 +1471,12 @@ dialog#sheet:focus, dialog#sheet:focus-visible { outline: none; }
 .dash .dash-cols > div > .panel:nth-child(3n+2) { --sheet: #e8b93c; }
 .dash .dash-cols > div > .panel:nth-child(3n) { --sheet: #e0795a; }
 .dash .dash-top .dash-hero { --sheet: var(--accent); }
-/* trombone-adhésif en haut à droite de chaque feuille */
-.dash .dash-cols .panel::after { content: ""; position: absolute; top: -17px; right: 22px; width: 56px; height: 18px; rotate: 2deg; background: rgb(255 255 255 / .38); border: 1px solid rgb(255 255 255 / .35); box-shadow: 0 1px 2px rgb(0 0 0 / .15); pointer-events: none; }
+/* fiche épinglée : une punaise plantée en haut, légèrement de travers */
+.dash .panel::after { content: ""; position: absolute; top: 6px; left: 50%; width: 21px; height: 21px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / .85) 0 12%, transparent 30%), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--sheet) 85%, #fff) 0 45%, color-mix(in srgb, var(--sheet) 80%, #000) 100%);
+  box-shadow: 2px 4px 3px rgb(0 0 0 / .35), 0 0 0 1px rgb(0 0 0 / .12); pointer-events: none; }
+.dash .panel::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: color-mix(in srgb, var(--sheet) 55%, transparent); pointer-events: none; }
+.dash .dash-cols > div > .panel:nth-child(odd) { rotate: -.35deg; } .dash .dash-cols > div > .panel:nth-child(even) { rotate: .3deg; }
 /* titres surlignés au marqueur */
 .dash .panel h3 { display: inline-block; justify-self: start; font-weight: 800; letter-spacing: .01em; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--sheet) 32%, transparent) 62%); padding: 0 4px; margin-left: -4px; }
 .dash .panel .row.between h3 { justify-self: auto; }
