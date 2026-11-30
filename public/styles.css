@@ -1381,10 +1381,10 @@ dialog#sheet:focus, dialog#sheet:focus-visible { outline: none; }
 .drag-out-tip { position: fixed; left: 0; top: 0; z-index: 99999; pointer-events: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 12px; white-space: nowrap; font-weight: 800; font-size: .9rem;
   background: var(--surface); color: var(--text); border: 2px dashed var(--accent); box-shadow: var(--shadow-lift); }
 
-/* BÊTA : boutons pour ouvrir / refermer un chantier (carnets) */
-.ep-open-pill { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; padding: 8px 12px; border: 2px solid currentColor; border-radius: 10px; color: var(--pi-ink); background: rgb(255 255 255 / .55); font-weight: 800; font-size: .85rem; line-height: 1; }
-.ep-book:hover .ep-open-pill { background: rgb(255 255 255 / .8); }
-.ep-fold-pill { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 40px; height: 40px; padding: 0 10px; margin: -4px 0; border: 2px solid var(--np-ink); border-radius: 10px; font-weight: 800; font-size: .85rem; line-height: 1; }
+/* BÊTA : boutons pour ouvrir / refermer un chantier (même taille et même style que le « + » des blocs-notes) */
+.ep-open-pill { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 30px; margin-right: 10px; padding: 0 9px 0 11px; border: 0; border-radius: 3px; color: var(--pi-ink); background: rgb(255 255 255 / .6); font-weight: 800; font-size: .8rem; line-height: 1; }
+.ep-book:hover .ep-open-pill { background: rgb(255 255 255 / .85); }
+.ep-fold-pill { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 30px; height: 30px; padding: 0 8px; margin: -3px 0; font-weight: 800; font-size: .8rem; line-height: 1; }
 .ep-fold-pill svg { transform: rotate(180deg); }
 .ep-fold-txt { display: none; }
 @media (min-width: 480px) { .ep-fold-txt { display: inline; } }

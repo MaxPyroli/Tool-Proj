@@ -139,7 +139,7 @@ function packLists() {
   const boxes = [...$app.querySelectorAll('.columns.one > .col, .done-list')];
   // un bloc change de taille (police chargée, texte…) : on répartit de nouveau ; on ignore la première notification d'un bloc qui vient d'être observé
   packRO ||= new ResizeObserver((entries) => {
-    if (!entries.some((e) => e.target._ph !== undefined && Math.abs(e.target.getBoundingClientRect().height - e.target._ph) > 1)) return;
+    if (!entries.some((e) => e.target._ph !== undefined && Math.abs(e.target.offsetHeight - e.target._ph) > 1)) return; // offsetHeight : la taille réelle, sans les animations (une feuille qui se déplie paraît plus petite)
     cancelAnimationFrame(packRAF); packRAF = requestAnimationFrame(packLists);
   });
   for (const k of packSeen) if (!k.isConnected) { packRO.unobserve(k); packSeen.delete(k); }
@@ -147,7 +147,7 @@ function packLists() {
     const kids = [...box.children];
     kids.forEach((k) => { k.style.gridRowEnd = ''; });
     if (getComputedStyle(box).gridTemplateColumns.split(' ').length < 2) continue;
-    const hs = kids.map((k) => k.getBoundingClientRect().height);
+    const hs = kids.map((k) => k.offsetHeight); // idem : jamais la taille transformée par une animation en cours
     kids.forEach((k, i) => { k._ph = hs[i]; k.style.gridRowEnd = `span ${Math.max(1, Math.ceil((hs[i] + PACK_GAP) / PACK_ROW))}`; if (!packSeen.has(k)) { packSeen.add(k); packRO.observe(k); } });
   }
 }

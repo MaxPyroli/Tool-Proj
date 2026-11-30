@@ -7,6 +7,7 @@ Numérotation `0.x.y` : on avance par petits pas (le dernier chiffre) ; le chiff
 - Les chantiers « Plus tard » deviennent des carnets fermés avec une couverture et un tampon, qui s'ouvrent et se referment en s'animant. La vue « Par chantier » disparaît.
 - Pour sortir une tâche d'un chantier, glisse-la et lâche-la en dehors de tout chantier (souris ou appui long).
 - Un ajout rapide de tâche reste hors chantier (le chantier choisi dans le menu complet ne « colle » plus aux ajouts suivants).
+- Un carnet qu'on ouvre ne se superpose plus au bloc suivant (la mise en page ne se faisait pas pendant l'animation).
 - Un bouton « + Nouveau chantier » en haut de la liste des tâches.
 - Sur la page des projets, une ligne « Ordre » : alphabétique, dernier ouvert (retenu sur ton compte) ou avancement.
 - Moins de tampons : seulement pour ajouter, envoyer ou copier. Plus pour les suppressions ni les modifications.
