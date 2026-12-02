@@ -89,7 +89,7 @@ function emojiSvg(e) {
 }
 const glyph = (v, size = '1em') => (glyphName(v) ? ico(glyphName(v), size) : emojiSvg(String(v ?? '')));
 const BOARD_W = 3000, BOARD_H = 2400;
-const APP_VERSION = '0.22.1';
+const APP_VERSION = '0.22.2';
 const APP_BUILD = 'dev'; // replaced by the build number when GitHub deploys the site
 /** Chargement : « Chargement... » s'écrit à la machine à écrire (voir .tw dans styles.css). */
 const LOADING = '<span class="tw" role="status"><span>Chargement...</span><i></i></span>';
@@ -669,7 +669,7 @@ function renderList() {
 state.notifs = []; state.notifUnread = 0;
 const bellButton = () => `<button class="btn ghost icon bell-btn" data-action="notifs" data-bell aria-label="Notifications${state.notifUnread ? ` (${state.notifUnread} non lues)` : ''}">${ico('bell')}${state.notifUnread ? `<i class="bell-count">${state.notifUnread > 9 ? '9+' : state.notifUnread}</i>` : ''}</button>`;
 async function refreshNotifs() {
-  if (!isBeta() || !state.me) return;
+  if (!state.me) return;
   state.notifs = await db.listNotifications();
   const n = state.notifs.filter((x) => !x.read_at).length;
   if (n === state.notifUnread) return;
@@ -690,7 +690,7 @@ function notifsSheet() {
 
 function topbar(inner) {
   return `<header class="topbar"><div class="topbar-inner">${inner}
-    ${isBeta() ? bellButton() : ''}<button class="btn ghost icon" data-action="account" aria-label="Mon compte${hasNews() ? ' (nouveautés)' : ''}">${avatar(state.me)}${hasNews() ? '<i class="news-dot"></i>' : ''}</button></div></header>`;
+    ${bellButton()}<button class="btn ghost icon" data-action="account" aria-label="Mon compte${hasNews() ? ' (nouveautés)' : ''}">${avatar(state.me)}${hasNews() ? '<i class="news-dot"></i>' : ''}</button></div></header>`;
 }
 
 // ---------- project form ----------
@@ -860,69 +860,10 @@ function linksSheet(editId = null) {
 }
 
 function viewOverview(d) {
-  if (isBeta()) return dashboardView(d);
-  const p = d.project;
-  const top = [...d.notes].filter((n) => n.votes > 0).sort((a, b) => b.votes - a.votes).slice(0, 3);
-  const todo = d.tasks.filter((t) => t.status === 'todo').length;
-  const bugs = d.tasks.filter((t) => t.type === 'bug' && t.status !== 'done').length;
-  const now = d.epics.filter((e) => e.horizon === 'now').sort(sortEpics);
-  const nowItems = d.tasks.filter((t) => now.some((e) => e.id === t.epicId));
-  const nowDone = nowItems.filter((t) => t.status === 'done').length;
-  const nowPr = { done: nowDone, total: nowItems.length, pct: nowItems.length ? Math.round((nowDone / nowItems.length) * 100) : 0 };
-  return `
-  <div class="overview">
-    <section class="panel">
-      <div class="hero">
-        <div class="ring" style="--p:${p.progress}" role="img" aria-label="Avancement ${p.progress} %"><div><div><strong class="num">${p.progress}%</strong><small>avancement</small></div></div></div>
-        <div class="stack grow" style="gap:8px">
-          <div class="row"><span class="pill ${p.status}">${STATUS[p.status]}</span><span class="role ${p.role}">${p.role === 'admin' ? 'tu es admin' : 'tu es membre'}</span></div>
-          ${p.role === 'admin' ? `<label class="prog-edit"><span class="small muted">Ajuster l'avancement</span>
-            <input type="range" id="ov-prog" min="0" max="100" step="5" value="${p.progress}" data-change="progress" aria-label="Avancement du projet"></label>`
-            : '<p class="muted small">Avancement estimé par les admins du projet.</p>'}
-          ${nowPr.total ? `<div class="now-progress"><div class="row between small"><span class="muted">Chantiers « Maintenant »</span><span class="num"><b>${nowPr.done}/${nowPr.total}</b> faits · ${nowPr.pct} %</span></div>
-            <div class="progress"><i style="width:${nowPr.pct}%"></i></div></div>` : ''}
-          <div class="meta">
-            ${p.dueDate ? `<span class="with-ico">${ico('calendar', 15)} ${esc(dueLabel(p.dueDate))}</span>` : ''}
-          </div>
-        </div>
-      </div>
-      <div class="kv">
-        <div><span class="label">À faire</span><strong class="num">${todo}</strong></div>
-        <div><span class="label">Terminé</span><strong class="num">${p.tasks.done}</strong></div>
-        <div class="${bugs ? 'warn' : ''}"><span class="label">Bugs ouverts</span><strong class="num">${bugs}</strong></div>
-      </div>
-      ${linksBlock(d)}
-      ${p.description ? `<div class="stack" style="gap:6px"><span class="label">Description</span><p class="description">${md(p.description)}</p></div>`
-        : p.role === 'admin' ? '<p class="muted small">Pas encore de description. <button class="link-btn" data-action="edit-project">En ajouter une</button></p>' : ''}
-    </section>
-    <div class="stack" style="gap:16px">
-      ${intakeCard(d)}
-      <section class="panel">
-        <div class="row between"><h3>Chantiers en cours</h3><button class="link-btn small" data-action="goto-roadmap">Voir les chantiers</button></div>
-        ${now.length ? `<div class="stack" style="gap:12px">${now.map((e) => { const pr = epicProgress(d, e.id); return `
-          <button class="now-epic" data-action="open-epic" data-id="${e.id}"><span class="row between"><b>${esc(e.title)}</b><span class="small muted num">${pr.done}/${pr.total}</span></span>
-          <span class="progress"><i style="width:${pr.pct}%"></i></span></button>`; }).join('')}</div>`
-          : '<p class="muted small">Aucun chantier dans « Maintenant ». Range tes grandes idées dans des chantiers.</p>'}
-      </section>
-      <section class="panel">
-        <div class="row between"><h3>Idées les plus votées</h3><a class="small" href="#/p/${p.id}/idees">Voir le mur</a></div>
-        ${top.length ? `<div class="top-ideas">${top.map((n) => `<button class="mini-note c-${n.color}" data-action="open-note" data-id="${n.id}"><span>${esc(n.text.split('\n')[0] || 'Post-it vide')}</span><span class="num with-ico">${ico('thumb', 13)} ${n.votes}</span></button>`).join('')}</div>`
-          : `<p class="muted small">Vote pour les post-it avec le pouce ${ico('thumb', 14)} : les favoris apparaîtront ici.</p>`}
-      </section>
-      <section class="panel activity">
-        <button class="panel-toggle" data-action="toggle-activity" aria-expanded="${state.activityOpen}">
-          <h3>Activité récente</h3>${d.activity.length ? `<span class="count num">${d.activity.length}</span>` : ''}<span class="chev" aria-hidden="true">${state.activityOpen ? '▴' : '▾'}</span>
-        </button>
-        ${!d.activity.length ? '<p class="muted small">Rien pour le moment.</p>'
-          : state.activityOpen ? `<ul class="feed">${d.activity.map((a) => `<li><span class="grow"><b>${esc(a.user || 'Quelqu\'un')}</b> ${esc(a.message)}<time>${timeAgo(a.createdAt)}</time></span></li>`).join('')}</ul>
-            <p class="small muted">Les plus anciens disparaissent tout seuls (20 au plus, 14 jours).</p>`
-          : `<p class="small muted act-last"><b>${esc(d.activity[0].user || 'Quelqu\'un')}</b> ${esc(d.activity[0].message)} · ${timeAgo(d.activity[0].createdAt)}</p>`}
-      </section>
-    </div>
-  </div>`;
+  return dashboardView(d);
 }
 
-// ---------- BÊTA : tableau de bord du projet (onglet Aperçu) ----------
+// ---------- tableau de bord du projet (onglet Aperçu) ----------
 const DAY = 864e5;
 const weekStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }; // lundi 0 h
 const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
@@ -1046,14 +987,13 @@ function dashboardView(d) {
   </div>`;
 }
 
-// ---------- BÊTA : formulaire public (les utilisateurs d'une app envoient bugs, idées, suggestions, questions) ----------
+// ---------- formulaire public (les utilisateurs d'une app envoient bugs, idées, suggestions, questions) ----------
 const TICKET_KIND = { bug: 'Bug', idea: 'Idée', suggestion: 'Suggestion', question: 'Question' };
 const TICKET_TO_TASK = { bug: 'bug', idea: 'idea', suggestion: 'improvement', question: 'task' };
 /** Adresse de la page publique (toujours celle de l'app normale, jamais /beta/). */
 const ticketUrl = (token, extra = '') => `${new URL(isBeta() ? '../ticket.html' : 'ticket.html', location.href).href.replace(/#.*$/, '')}?p=${token}${extra}`;
 
 function intakeCard(d) {
-  if (!isBeta()) return '';
   const admin = d.project.role === 'admin', f = d.intake, news = d.tickets.filter((t) => t.status === 'new').length;
   if (!f?.enabled && !admin) return '';
   return `<section class="panel intake-card">
@@ -1398,7 +1338,7 @@ function viewTasks(d) {
 function doneLine(key, doneItems, byId, draggable) {
   if (!doneItems.length) return '';
   const open = state.epicDone.has(key), n = doneItems.length;
-  return `<button class="ep-done" data-action="epic-done" data-id="${key}" aria-expanded="${open}">${ico('check', 13)} ${n} terminé${n > 1 ? 's' : ''} ${isBeta() ? `<span class="ep-chev-ico${open ? ' up' : ''}" aria-hidden="true">${ico('chev', 16)}</span>` : `<span class="ep-chev" aria-hidden="true">${open ? '▴' : '▾'}</span>`}</button>
+  return `<button class="ep-done" data-action="epic-done" data-id="${key}" aria-expanded="${open}">${ico('check', 13)} ${n} terminé${n > 1 ? 's' : ''} <span class="ep-chev-ico${open ? ' up' : ''}" aria-hidden="true">${ico('chev', 16)}</span></button>
     ${open ? `<div class="ep-stack ep-stack-done">${doneItems.map((t) => taskRow(t, byId, { draggable })).join('')}</div>` : ''}`;
 }
 
@@ -1410,7 +1350,7 @@ function epicBook(e, openCount, doneCount, draggable) {
     <span class="ep-spiral" aria-hidden="true"></span>
     <span class="ep-book-tag">Plus tard</span>
     <span class="ep-book-label"><span class="ep-book-title">${esc(e.title)}</span><span class="ep-book-count">${openCount ? `${openCount} à faire` : doneCount ? 'tout fait' : 'vide'}</span></span>
-    ${isBeta() ? `<span class="ep-open-pill" aria-hidden="true">Ouvrir ${ico('chev', 16)}</span>` : '<span class="ep-chev" aria-hidden="true">▾</span>'}
+    <span class="ep-open-pill" aria-hidden="true">Ouvrir ${ico('chev', 16)}</span>
   </button>`;
 }
 
@@ -1423,7 +1363,7 @@ function epicNote(d, e, items, byId, draggable, dragEpic = false, doneItems = []
     <header class="ep-head">
       <button class="ep-title" data-action="open-epic" data-id="${e.id}"><h4>${esc(e.title)}</h4><span class="hz ${e.horizon}">${HORIZON[e.horizon]}</span></button>
       <span class="ep-count num">${pr.done}/${pr.total}</span>
-      ${foldable ? (isBeta() ? `<button class="ep-fold ep-fold-pill" data-action="epic-toggle" data-id="${e.id}" aria-label="Refermer le carnet ${esc(e.title)}" title="Refermer">${ico('chev', 18)}<span class="ep-fold-txt">Fermer</span></button>` : `<button class="ep-fold" data-action="epic-toggle" data-id="${e.id}" aria-label="Replier ${esc(e.title)}">▴</button>`) : ''}
+      ${foldable ? `<button class="ep-fold ep-fold-pill" data-action="epic-toggle" data-id="${e.id}" aria-label="Refermer le carnet ${esc(e.title)}" title="Refermer">${ico('chev', 18)}<span class="ep-fold-txt">Fermer</span></button>` : ''}
       <button class="btn sm primary ep-add" data-action="new-item" data-epic="${e.id}" aria-label="Ajouter dans ${esc(e.title)}">+</button>
     </header>
     <div class="progress ep-bar"><i style="width:${pr.pct}%"></i></div>
@@ -1580,9 +1520,9 @@ document.addEventListener('paste', (e) => {
   const files = clipImages(e.clipboardData);
   if (!files.length) return;
   const txt = (e.clipboardData.getData('text/plain') || '').trim();
-  if (isBeta() ? txt.length > 400 : txt) return; // BÊTA : une image copiée depuis une page arrive souvent avec un petit bout de texte (adresse, nom) : on colle l'image quand même
+  if (txt.length > 400) return; // une image copiée depuis une page arrive souvent avec un petit bout de texte (adresse, nom) : on colle l'image quand même
   e.preventDefault(); imgState = ctx; addImageFiles(files);
-  if (ctx === compImg && isBeta() && !state.composerOpen) setComposerOpen(true); // BÊTA : l'image se voit dans la fenêtre développée (la barre fermée n'a pas de place pour elle)
+  if (ctx === compImg && !state.composerOpen) setComposerOpen(true); // l'image se voit dans la fenêtre développée (la barre fermée n'a pas de place pour elle)
 });
 sheet.addEventListener('dragover', (e) => { if (sheet.querySelector('#tf-images') && [...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
 sheet.addEventListener('drop', (e) => { if (!sheet.querySelector('#tf-images') || !e.dataTransfer?.files?.length) return; e.preventDefault(); addImageFiles(e.dataTransfer.files); });
@@ -1612,7 +1552,7 @@ function taskSheet(t) {
         ${d.members.map((m) => `<option value="${m.id}" ${m.id === t.assigneeId ? 'selected' : ''}>${esc(m.displayName)}</option>`).join('')}</select></label>
       ${isNew ? '' : `<p class="small muted">Créée ${timeAgo(t.createdAt)}${t.doneAt ? ` · terminée ${timeAgo(t.doneAt)}` : ''}</p>`}
       <div class="row ${isNew ? 'end' : 'between'}">${isNew ? '' : `<button type="button" class="btn danger" data-action="delete-task" data-id="${t.id}">Supprimer</button>`}<button class="btn primary" type="submit">${isNew ? 'Ajouter' : 'Enregistrer'}</button></div>
-      ${isBeta() && !isNew ? `<p class="task-id">Tâche n° ${t.id}</p>` : ''}
+      ${!isNew ? `<p class="task-id">Tâche n° ${t.id}</p>` : ''}
     </form>`, () => initTaskImages(t, isNew));
 }
 

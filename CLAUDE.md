@@ -71,7 +71,7 @@ L'utilisateur parle français et lit surtout sur téléphone : réponses courtes
 
 ## Publication : bêta en direct, stable sur demande (règle de l'utilisateur)
 
-- **Je pousse tout de suite, sans demander**, ce qui est nouveau **caché derrière `isBeta()`** : ça n'apparaît que dans la bêta (`/beta/`). (Pour l'instant la bêta est identique à l'app normale : tout est passé en stable en 0.22.1.) Je l'ajoute aussi à `public/beta.json` et je vérifie que le site sert la nouvelle version.
+- **Je pousse tout de suite, sans demander**, ce qui est nouveau **caché derrière `isBeta()`** : ça n'apparaît que dans la bêta (`/beta/`). (Pour l'instant la bêta est identique à l'app normale : tout est passé en stable en 0.22.1 puis 0.22.2.) Je l'ajoute aussi à `public/beta.json` et je vérifie que le site sert la nouvelle version.
 - **Passer une nouveauté en stable** (enlever la condition `isBeta()`, la retirer de `beta.json`, l'ajouter au `changelog.md`) : **je demande d'abord à l'utilisateur**, et j'attends son accord.
 - Les corrections de bugs évidentes peuvent partir directement pour tous. Plus de fichier de test à envoyer sauf demande (`npm run build:test` existe toujours : fichier HTML autonome avec fausse base, `scripts/mock-supabase.js`).
 
@@ -89,7 +89,9 @@ Plus rien ne se cache derrière `isBeta()` en dehors du mécanisme bêta lui-mê
 - **Ordre des projets** : ligne de pastilles « Ordre » sur la liste des projets (`PROJECT_SORTS`, `sortProjects()`, action `sort-projects`, choix dans `store` `projectSort`) : Alphabétique | Dernier ouvert (**sur le compte** : table `project_opens` (RLS : seulement ses propres lignes), `db.listOpens()` / `db.markOpened()`, `state.opens`, posé par `noteOpened()`, fusionné avec le local) | Avancement (décroissant). À venir (tâche #150) : **ordre personnalisé** réorganisable (colonne en base).
 - **Ajout rapide anti-doublon** : `add-task` est protégé par `addingTask` (un seul envoi à la fois), vide le champ **dès que la tâche est enregistrée**, bouton qui palpite (`.sending`). En cas d'erreur le texte reste dans le champ.
 
-### En bêta seulement (à passer en stable sur accord)
+### Passé en stable en 0.22.2 (sur « on va publier » de l'utilisateur) — ce qui était « en bêta seulement »
+
+Tout ce qui suit est maintenant visible pour tout le monde (plus aucun `isBeta()` de fonctionnalité ; seul `ticketUrl` garde `isBeta()` pour viser le bon dossier). Les phrases « Pour passer en stable : … » ci-dessous sont déjà faites ; `beta.json` est vide. Fax « Nouveau » 0.22.2 : tableau de bord + formulaire (`nouveautes.json`).
 
 - **Tableau de bord (onglet Aperçu)** : `viewOverview` renvoie `dashboardView(d)` en bêta (`dashStats`, `dashChart` SVG 8 semaines). Tuiles post-it → action `dash-go` (filtre des tâches : `all|done|bug|mine|idea`). **Charte voulue par l'utilisateur : fond neutre classique + objets de bureau posés dessus** (fiches `.panel` épinglées par une punaise `::after`, chiffres sur post-it scotchés ; **pas de panneau de liège**, essayé puis refusé) ; fond de texte uni pour rester lisible ; couleurs par variables (clair/sombre). Pour passer en stable : retirer le `isBeta()` de `viewOverview`, ancien code à supprimer, vider l'entrée de `beta.json`, changelog.
 

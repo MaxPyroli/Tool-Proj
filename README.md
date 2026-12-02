@@ -26,7 +26,8 @@ Installable sur téléphone (PWA), hébergée **gratuitement** : l'interface sur
 - **Images dans les tâches** : colle une capture ou touche l'icône image dans la description (8 au plus, réduites automatiquement), visionneuse plein écran ; stockées dans le stockage privé de Supabase.
 - **Accès pour Claude** (connecteur MCP) : *Mon compte → Accès pour Claude* crée une adresse personnelle à coller dans Claude (réglages → connecteurs, ou `claude mcp add --transport http`). Claude lit les projets et, si la personne l'autorise, crée ou modifie tâches, post-it et chantiers, avec ses seuls droits ; aucune suppression. À chaque conversation, Claude demande d'abord le projet (outil `select_project`) et reste dessus uniquement. Révocable à tout moment. Mise en place : voir « Accès pour Claude » plus bas.
 - **Temps réel** : les changements des autres apparaissent tout seuls.
-- **Aperçu** : jauge d'avancement, chantiers en cours, bugs ouverts, idées les plus votées, activité récente (repliée par défaut, elle se vide toute seule : 20 événements au plus, 14 jours). Thème clair / sombre / auto.
+- **Aperçu** (tableau de bord) : avancement en grand, post-it de chiffres cliquables (à faire, finies cette semaine, bugs, à toi, signalements), « À regarder en premier », graphique des 8 dernières semaines, répartition par type et priorité, chantiers, équipe, idées les plus votées, activité récente (repliée par défaut, 20 événements au plus, 14 jours). Thème clair / sombre / auto.
+- **Signalements** : formulaire public par projet (lien, QR code, intégrable dans une app ou un site, voir `docs/integrer-le-formulaire.md`), boîte de tickets à trier, alerte aux admins ; **cloche** de notifications avec historique.
 
 Les droits sont vérifiés **dans la base** (règles RLS de Postgres) : même en bricolant le navigateur, personne ne peut lire ou modifier un projet dont il n'est pas membre.
 

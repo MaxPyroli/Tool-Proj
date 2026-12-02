@@ -48,5 +48,17 @@
       "action": "new-item",
       "target": ""
     }
+  },
+  {
+    "version": "0.22.2",
+    "icon": "chart",
+    "title": "Un vrai tableau de bord",
+    "text": "L'Aperçu de chaque projet montre l'avancement, des post-it de chiffres, ce qu'il faut regarder en premier et un graphique des dernières semaines. Touche un chiffre pour ouvrir les tâches concernées."
+  },
+  {
+    "version": "0.22.2",
+    "icon": "bell",
+    "title": "Reçois les signalements de tes utilisateurs",
+    "text": "Active le formulaire dans l'Aperçu d'un projet : un lien, un QR code ou un bout de code à intégrer dans ton app. Les bugs et idées arrivent en pile de tickets, et tu es prévenu à chaque envoi."
   }
 ]

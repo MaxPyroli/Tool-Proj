@@ -2,6 +2,14 @@
 
 Numérotation `0.x.y` : on avance par petits pas (le dernier chiffre) ; le chiffre du milieu ne change que pour un grand tournant. Le **numéro de build** est ajouté automatiquement à chaque mise en ligne (voir *Mon compte*).
 
+## 0.22.2
+- L'onglet Aperçu devient un vrai tableau de bord : l'avancement en grand, des post-it de chiffres (à faire, finies cette semaine, bugs, à toi, signalements), « À regarder en premier », un graphique des 8 dernières semaines, la répartition par type et priorité, les chantiers et l'équipe. Toucher un chiffre ouvre les tâches filtrées.
+- Formulaire public « Signalements » : tes utilisateurs envoient un bug, une idée, une suggestion ou une question (avec capture et e-mail facultatifs) depuis un lien, un QR code ou en l'intégrant dans ton app ou ton site. Les signalements arrivent en pile de tickets de caisse ; tu les gardes comme tâche ou tu les ignores. Les admins sont prévenus à chaque envoi.
+- Une cloche en haut garde l'historique de tes notifications, avec un point rouge pour les non lues.
+- Claude peut trier les signalements et récupérer le code d'intégration du formulaire (connecteur Tool Proj).
+- Boutons plus clairs sur les carnets (« Ouvrir » / « Fermer ») et numéro de la tâche en bas de sa fiche.
+- Coller une image copiée depuis une page marche mieux, et ouvre la fenêtre développée pour qu'on la voie.
+
 ## 0.22.1
 - Une seule barre pour ajouter une tâche, en bas de l'écran : bloc-note du type, champ, bouton Ajouter. Sur téléphone, tire la petite barre vers le haut pour le menu complet ; sur ordinateur, « Plus de détails » ouvre une feuille sur le côté. Tu peux y coller des images.
 - Les chantiers « Plus tard » deviennent des carnets fermés avec une couverture et un tampon, qui s'ouvrent et se referment en s'animant. La vue « Par chantier » disparaît.
