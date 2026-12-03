@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test pochettes</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fff; --ink: #1d1b18; --mute: #77726a; --line: #e2ddd3;
+    --accent: #c8452c; --on-accent: #fff; --chip: #ece7dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17161a; --card: #222126; --ink: #f1eee8; --mute: #9d98a0; --line: #36343b;
+            --accent: #ff7a5c; --on-accent: #1d0f0a; --chip: #2d2b33; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, sans-serif;
+         padding: 16px 14px 90px; max-width: 640px; margin-inline: auto; overflow-x: hidden; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: var(--mute); font-size: 14px; margin: 0 0 14px; }
+  .fields { display: grid; gap: 8px; }
+  input { font: inherit; font-size: 16px; width: 100%; min-width: 0; padding: 12px 14px;
+          border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .chips { display: flex; gap: 6px; margin: 12px 0 4px; flex-wrap: wrap; }
+  .chip-b { font: inherit; font-size: 14px; border: 0; border-radius: 99px; padding: 7px 13px;
+            background: var(--chip); color: var(--ink); cursor: pointer; }
+  .chip-b[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .status { color: var(--mute); font-size: 14px; margin: 10px 2px; min-height: 20px; overflow-wrap: anywhere; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 479px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 480px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .cov { all: unset; display: block; min-width: 0; cursor: pointer; border-radius: 12px; background: var(--card);
+         border: 1px solid var(--line); overflow: hidden; }
+  .cov:focus-visible { outline: 2px solid var(--accent); }
+  .cov .art { position: relative; aspect-ratio: 1; background: var(--chip); }
+  .cov img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .src { position: absolute; left: 6px; top: 6px; font-size: 11px; padding: 2px 7px; border-radius: 99px;
+         background: rgba(0,0,0,.6); color: #fff; }
+  .kind { position: absolute; right: 6px; top: 6px; font-size: 11px; padding: 2px 7px; border-radius: 99px;
+          background: rgba(0,0,0,.6); color: #fff; }
+  .meta { padding: 7px 9px 9px; min-width: 0; }
+  .t { font-size: 14px; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2;
+       -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .a { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .view { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center;
+          justify-content: center; padding: 16px; z-index: 10; }
+  .view.on { display: flex; }
+  .sheet { background: var(--card); border-radius: 18px; padding: 14px; width: min(100%, 420px);
+           max-height: 100%; overflow: auto; }
+  .sheet img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: var(--chip); }
+  .sheet .t { -webkit-line-clamp: 3; margin-top: 10px; font-size: 16px; }
+  .btns { display: grid; gap: 8px; margin-top: 12px; }
+  .btn { font: inherit; border: 0; border-radius: 12px; padding: 13px; cursor: pointer; text-align: center;
+         text-decoration: none; background: var(--chip); color: var(--ink); display: block; }
+  .btn.main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .note { font-size: 13px; color: var(--mute); margin: 8px 2px 0; min-height: 18px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+  <h1>Test pochettes</h1>
+  <p class="sub">Tape le titre d'un album ou d'un single. Ajoute l'artiste si le titre est courant.</p>
+
+  <div class="fields">
+    <input id="q" type="search" placeholder="Titre de l'album ou du single" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+    <input id="artist" type="search" placeholder="Artiste (facultatif)" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+  </div>
+
+  <div class="chips" role="group" aria-label="Sources">
+    <button class="chip-b" data-src="all" aria-pressed="true">Tout</button>
+    <button class="chip-b" data-src="deezer" aria-pressed="false">Deezer</button>
+    <button class="chip-b" data-src="apple" aria-pressed="false">Apple</button>
+  </div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="view" id="view" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <img id="big" alt="">
+      <div class="t" id="bigT"></div>
+      <div class="a" id="bigA"></div>
+      <div class="btns">
+        <button class="btn main" id="share">Envoyer l'image</button>
+        <button class="btn" id="copy">Copier l'image</button>
+        <a class="btn" id="open" target="_blank" rel="noopener">Ouvrir l'image (appui long pour l'enregistrer)</a>
+        <button class="btn" id="close">Fermer</button>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const qEl = $('q'), aEl = $('artist'), grid = $('grid'), status = $('status');
+  let results = [], filter = 'all', token = 0, timer = null;
+
+  // --- Deezer : pas de CORS, donc JSONP (balise script) ---
+  let jid = 0;
+  function jsonp(url, ms = 8000) {
+      const who = url.includes('deezer.com') ? 'Deezer' : 'Apple';
+    return new Promise((resolve, reject) => {
+      const name = '__dz' + (++jid) + '_' + Date.now();
+      const s = document.createElement('script');
+      const done = () => { clearTimeout(t); delete window[name]; s.remove(); };
+      const t = setTimeout(() => { done(); reject(new Error(who + ' ne répond pas')); }, ms);
+      window[name] = (d) => { done(); resolve(d); };
+      s.onerror = () => { done(); reject(new Error(who + ' a refusé la demande')); };
+      s.src = url + (url.includes('?') ? '&' : '?') + (url.includes('deezer.com') ? 'output=jsonp&' : '') + 'callback=' + name;
+      document.head.appendChild(s);
+    });
+  }
+
+  const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s*-\s*(single|ep)\s*$/i, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+  async function searchDeezer(term) {
+    const d = await jsonp('https://api.deezer.com/search/album?limit=25&q=' + encodeURIComponent(term));
+    const list = (d.data || []).slice(0, 12);
+    // popularité = nombre de fans (un appel par album, seulement pour les 12 premiers)
+    const fans = await Promise.all(list.map((a) =>
+      jsonp('https://api.deezer.com/album/' + a.id, 6000).then((x) => x.fans || 0).catch(() => 0)));
+    return list.map((a, i) => ({
+      src: 'deezer', id: 'd' + a.id, title: a.title, artist: a.artist?.name || '',
+      kind: a.record_type || 'album', thumb: a.cover_medium, full: a.cover_xl, fans: fans[i], pos: i,
+    }));
+  }
+
+  async function searchApple(term) {
+    const d = await jsonp('https://itunes.apple.com/search?media=music&entity=album&limit=25&country=fr&term=' + encodeURIComponent(term));
+    return (d.results || []).slice(0, 12).map((a, i) => {
+      const isSingle = /- single$/i.test(a.collectionName);
+      const isEp = /- ep$/i.test(a.collectionName);
+      return {
+        src: 'apple', id: 'a' + a.collectionId, title: a.collectionName.replace(/\s*-\s*(single|ep)\s*$/i, ''),
+        artist: a.artistName, kind: isSingle ? 'single' : isEp ? 'ep' : 'album',
+        thumb: a.artworkUrl100.replace('100x100bb', '300x300bb'),
+        full: a.artworkUrl100.replace('100x100bb', '1000x1000bb'), fans: 0, pos: i,
+      };
+    });
+  }
+
+  // --- classement : titre exact d'abord, puis popularité (Deezer), puis ordre de la source ---
+  function rank(list, title, artist) {
+    const nt = norm(title), na = norm(artist);
+    const seen = new Set();
+    const scored = list.map((r) => {
+      let s = 0;
+      if (norm(r.title) === nt) s += 1000;
+      else if (norm(r.title).startsWith(nt)) s += 300;
+      if (na && norm(r.artist).includes(na)) s += 2000;
+      s += Math.log10(1 + r.fans) * 60;
+      s -= r.pos * 4;
+      return { r, s };
+    }).sort((x, y) => y.s - x.s);
+    // retire les doublons (même titre + artiste), on garde le mieux classé
+    return scored.filter(({ r }) => {
+      const k = norm(r.title) + '|' + norm(r.artist);
+      if (seen.has(k)) return false; seen.add(k); return true;
+    }).map((x) => x.r);
+  }
+
+  async function run() {
+    const title = qEl.value.trim(), artist = aEl.value.trim();
+    if (title.length < 2) { results = []; draw(); status.textContent = ''; return; }
+    const my = ++token;
+    status.textContent = 'Recherche...';
+    const term = (title + ' ' + artist).trim();
+    const [dz, ap] = await Promise.allSettled([searchDeezer(term), searchApple(term)]);
+    if (my !== token) return;
+    const errs = [];
+    let all = [];
+    if (dz.status === 'fulfilled') all = all.concat(dz.value); else errs.push(dz.reason.message);
+    if (ap.status === 'fulfilled') all = all.concat(ap.value); else errs.push(ap.reason.message);
+    results = rank(all, title, artist);
+    draw();
+    status.textContent = errs.length ? errs.join(' / ') : (results.length ? '' : 'Rien trouvé.');
+  }
+
+  function draw() {
+    grid.textContent = '';
+    results.filter((r) => filter === 'all' || r.src === filter).forEach((r) => {
+      const b = document.createElement('button');
+      b.className = 'cov'; b.type = 'button';
+      b.innerHTML = '<div class="art"><img loading="lazy" alt=""><span class="src"></span><span class="kind"></span></div>' +
+        '<div class="meta"><div class="t"></div><div class="a"></div></div>';
+      b.querySelector('img').src = r.thumb;
+      b.querySelector('.src').textContent = r.src === 'deezer' ? 'Deezer' : 'Apple';
+      b.querySelector('.kind').textContent = r.kind === 'single' ? 'Single' : r.kind === 'ep' ? 'EP' : 'Album';
+      b.querySelector('.t').textContent = r.title;
+      b.querySelector('.a').textContent = r.artist;
+      b.addEventListener('click', () => openView(r));
+      grid.appendChild(b);
+    });
+  }
+
+  // --- fiche : envoyer / copier l'image ---
+  let cur = null;
+  const view = $('view'), note = $('note');
+  function openView(r) {
+    cur = r; note.textContent = '';
+    $('big').src = r.full;
+    $('bigT').textContent = r.title; $('bigA').textContent = r.artist;
+    $('open').href = r.full;
+    view.classList.add('on');
+  }
+  const closeView = () => view.classList.remove('on');
+  $('close').onclick = closeView;
+  view.addEventListener('click', (e) => { if (e.target === view) closeView(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeView(); });
+
+  async function getBlob() {
+    const r = await fetch(cur.full);
+    if (!r.ok) throw new Error('image introuvable');
+    return r.blob();
+  }
+  async function asPng(blob) {
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    return new Promise((ok) => c.toBlob(ok, 'image/png'));
+  }
+  $('share').onclick = async () => {
+    note.textContent = 'Préparation...';
+    try {
+      const blob = await getBlob();
+      const file = new File([blob], (cur.title + '.jpg').replace(/[^\w.\- ]+/g, ''), { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        note.textContent = 'Envoyé.';
+      } else note.textContent = 'Ton navigateur ne sait pas partager une image : essaie « Copier l\'image ».';
+    } catch (e) { note.textContent = e.name === 'AbortError' ? '' : 'Échec : ' + e.message; }
+  };
+  $('copy').onclick = async () => {
+    note.textContent = 'Préparation...';
+    try {
+      const png = await asPng(await getBlob());
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      note.textContent = 'Image copiée : colle-la dans ta conversation.';
+    } catch (e) { note.textContent = 'Copie impossible ici (' + e.message + '). Utilise « Ouvrir l\'image ».'; }
+  };
+
+  // --- saisie ---
+  const later = () => { clearTimeout(timer); timer = setTimeout(run, 450); };
+  qEl.addEventListener('input', later); aEl.addEventListener('input', later);
+  document.querySelectorAll('.chip-b').forEach((b) => b.addEventListener('click', () => {
+    filter = b.dataset.src;
+    document.querySelectorAll('.chip-b').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    draw();
+  }));
+  window.__test = { jsonp, run };
+})();
+</script>
+</body>
+</html>
