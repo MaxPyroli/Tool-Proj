@@ -1,0 +1,10 @@
+// Pochettes : un clavier Android qui propose des pochettes d'album à partir du texte tapé.
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "Pochettes"
+include(":app")

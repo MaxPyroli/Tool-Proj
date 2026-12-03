@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kb_bg">#1B1A1F</color>
+    <color name="strip_bg">#17161A</color>
+    <color name="key_bg">#2E2C34</color>
+    <color name="key_special">#232227</color>
+    <color name="key_pressed">#3B3942</color>
+    <color name="key_text">#F1EEE8</color>
+    <color name="mute">#9D98A0</color>
+    <color name="accent">#FF7A5C</color>
+    <color name="on_accent">#1D0F0A</color>
+</resources>
