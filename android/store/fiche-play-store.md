@@ -26,7 +26,7 @@ Tool Proj est l'outil de suivi pour les gens qui construisent des applications.
 **Branche Claude sur tes projets**
 • Donne à Claude un accès à tes projets pour lister tes tâches du jour ou ajouter une idée. Il n'a que tes droits et ne peut rien supprimer.
 
-Sans publicité, sans pistage. Une application Paname Dev, codée par Claude.
+Une application Paname Dev, codée par Claude.
 
 ## Catégorie
 Productivité
